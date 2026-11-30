@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#fafaf8" media="(prefers-color-scheme: light)" />
+  <meta name="theme-color" content="#141413" media="(prefers-color-scheme: dark)" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>专注记录</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="icon.svg" />
+  <link rel="apple-touch-icon" href="icon.svg" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="month-nav">
+        <button id="prevMonthBtn" class="icon-btn" aria-label="上个月" title="上个月">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"/></svg>
+        </button>
+        <button id="monthTitleBtn" class="month-title" title="回到本月">11月</button>
+        <button id="nextMonthBtn" class="icon-btn" aria-label="下个月" title="下个月">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"/></svg>
+        </button>
+        <span id="monthTotal" class="month-total" title="本月总计">0h</span>
+      </div>
+
+      <div class="topbar-actions">
+        <button id="statsBtn" class="icon-btn" aria-label="统计" title="统计">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
+        </button>
+        <button id="syncBtn" class="icon-btn sync-btn" aria-label="同步" title="同步">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+          <span id="syncDot" class="sync-dot" hidden></span>
+        </button>
+        <button id="themeBtn" class="icon-btn" aria-label="切换主题" title="深色/浅色">
+          <svg id="themeIcon" viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section id="statsPanel" class="stats-panel" hidden>
+      <div class="stats-metrics">
+        <div class="stat-item">
+          <span class="stat-label">今日</span>
+          <strong id="statToday" class="stat-value">0h</strong>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">本周</span>
+          <strong id="statWeek" class="stat-value">0h</strong>
+        </div>
+        <div class="stat-item">
+          <span class="stat-label">本月</span>
+          <strong id="statMonth" class="stat-value">0h</strong>
+        </div>
+      </div>
+      <div id="statsBar" class="stats-bar"></div>
+      <div id="statsLegend" class="stats-legend"></div>
+    </section>
+
+    <nav class="category-bar" aria-label="分类">
+      <div id="categoryList" class="category-list"></div>
+      <button id="manageCatBtn" class="cat-chip cat-add-btn" aria-label="管理分类" title="添加或管理分类">+</button>
+    </nav>
+
+    <main id="dayList" class="day-list" aria-live="polite"></main>
+  </div>
+
+  <!-- Undo Toast -->
+  <div id="toast" class="toast" hidden>
+    <span id="toastText"></span>
+    <button id="toastUndoBtn" class="toast-undo" hidden>撤销</button>
+  </div>
+
+  <!-- Category Modal -->
+  <div id="catModal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="catModalTitle">
+      <div class="modal-header">
+        <h2 id="catModalTitle">分类</h2>
+        <button class="icon-btn modal-close" data-close="catModal" aria-label="关闭">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <form id="addCatForm" class="add-cat-form">
+          <div id="colorPicker" class="color-picker"></div>
+          <div class="add-cat-row">
+            <input id="newCatInput" type="text" placeholder="新分类名称" maxlength="16" autocomplete="off" />
+            <button type="submit" class="btn-primary">添加</button>
+          </div>
+        </form>
+        <ul id="catManageList" class="cat-manage-list"></ul>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sync Modal -->
+  <div id="syncModal" class="modal-backdrop" hidden>
+    <div class="modal" role="dialog" aria-modal="true" aria-labelledby="syncModalTitle">
+      <div class="modal-header">
+        <h2 id="syncModalTitle">同步与备份</h2>
+        <button class="icon-btn modal-close" data-close="syncModal" aria-label="关闭">
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body sync-body">
+        <div id="syncStatusBar" class="sync-status-bar">
+          <span id="syncStatusText">仅本地保存</span>
+          <button id="syncNowBtn" class="btn-ghost" hidden>立即同步</button>
+        </div>
+
+        <div class="sync-section">
+          <label class="field-label" for="syncModeSelect">同步方式</label>
+          <select id="syncModeSelect" class="input-field">
+            <option value="none">仅本地</option>
+            <option value="server">局域网 / 自建服务</option>
+            <option value="gist">GitHub Gist（跨网络）</option>
+          </select>
+        </div>
+
+        <div id="serverConfig" class="sync-section" hidden>
+          <label class="field-label" for="serverUrlInput">服务地址（留空则使用当前域名）</label>
+          <input id="serverUrlInput" type="url" class="input-field" placeholder="http://192.168.x.x:8765" autocomplete="off" />
+        </div>
+
+        <div id="gistConfig" class="sync-section" hidden>
+          <label class="field-label" for="gistTokenInput">GitHub Token（勾选 gist 权限）</label>
+          <input id="gistTokenInput" type="password" class="input-field" placeholder="ghp_... 或 github_pat_..." autocomplete="off" />
+          <label class="field-label" for="gistIdInput" style="margin-top:10px;">Gist ID（可选，留空自动查找或创建）</label>
+          <input id="gistIdInput" type="text" class="input-field" placeholder="自动识别" autocomplete="off" />
+        </div>
+
+        <div class="sync-actions">
+          <button id="saveSyncBtn" class="btn-primary">保存并同步</button>
+        </div>
+
+        <div class="divider"></div>
+
+        <div class="backup-row">
+          <button id="exportBtn" class="btn-ghost">导出 JSON</button>
+          <button id="importBtn" class="btn-ghost">导入 JSON</button>
+          <input id="importFileInput" type="file" accept=".json,application/json" hidden />
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
